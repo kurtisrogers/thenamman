@@ -76,6 +76,57 @@
           </div>
         </section>
 
+        <section class="card" aria-labelledby="eq-heading">
+          <h2 id="eq-heading" class="card__title">EQ & cab</h2>
+
+          <div class="control control--row">
+            <label class="preview__bypass" for="cab-sim">
+              <input id="cab-sim" type="checkbox" />
+              <span>🎛️ Cab sim (low cut + presence)</span>
+            </label>
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="eq-low">
+              Low <output class="control__value" id="eq-low-out"></output>
+            </label>
+            <input class="control__slider" id="eq-low" type="range" min="-100" max="100" step="1" />
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="eq-mid">
+              Mid <output class="control__value" id="eq-mid-out"></output>
+            </label>
+            <input class="control__slider" id="eq-mid" type="range" min="-100" max="100" step="1" />
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="eq-high">
+              High <output class="control__value" id="eq-high-out"></output>
+            </label>
+            <input class="control__slider" id="eq-high" type="range" min="-100" max="100" step="1" />
+          </div>
+
+          <div class="control" id="cab-depth-wrap">
+            <label class="control__label" for="cab-depth">
+              Cab low cut <output class="control__value" id="cab-depth-out"></output>
+            </label>
+            <input class="control__slider" id="cab-depth" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="control" id="cab-presence-wrap">
+            <label class="control__label" for="cab-presence">
+              Cab presence <output class="control__value" id="cab-presence-out"></output>
+            </label>
+            <input class="control__slider" id="cab-presence" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="freq">
+            <canvas class="freq__canvas" id="freq-canvas" aria-label="EQ frequency response"></canvas>
+            <p class="freq__hint">Frequency balance (exported as temporal FIR in the .nam)</p>
+          </div>
+        </section>
+
         <section class="card" aria-labelledby="curve-heading">
           <h2 id="curve-heading" class="card__title">Transfer curve</h2>
           <div class="curve">

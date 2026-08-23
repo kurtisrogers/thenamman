@@ -4,7 +4,9 @@
  * / metadata). Sample rate is 48 kHz, the NAM default.
  */
 
-import { compileTone, type ToneParams } from "./compiler";
+import { compileTone } from "./full-compiler";
+import { compileShaperOnly } from "./shaper";
+import type { ToneParams } from "./params";
 import type { WaveNetConfig } from "./wavenet";
 
 /** File-format version per the .nam spec change log. */
@@ -60,6 +62,17 @@ export interface BuildResult {
   file: NamFile;
   curve: Float32Array;
   fitError: number;
+}
+
+export interface PreviewResult {
+  curve: Float32Array;
+  fitError: number;
+}
+
+/** Fast path for live UI (transfer curve + EQ plot). Full temporal model runs on download. */
+export function buildPreview(params: ToneParams): PreviewResult {
+  const shaper = compileShaperOnly(params);
+  return { curve: shaper.curve, fitError: shaper.fitError };
 }
 
 export function buildNamFile(params: ToneParams): BuildResult {

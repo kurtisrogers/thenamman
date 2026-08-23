@@ -1,8 +1,10 @@
 import "./styles/main.css";
 import { DEFAULT_TONE, type ToneCharacter, type ToneParams } from "./nam/compiler";
-import { buildNamFile, downloadNamFile, toneFileName } from "./nam/export";
+import { eqMagnitudeCurve } from "./nam/eq";
+import { buildNamFile, buildPreview, downloadNamFile, toneFileName } from "./nam/export";
 import { PRESETS } from "./presets";
 import { drawCurve } from "./ui/curve";
+import { drawFreqCurve } from "./ui/freq";
 import { TonePreview, type SourceType } from "./audio/preview";
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -12,6 +14,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 const els = {
+  eqSection: $<HTMLElement>("eq-heading").closest(".card") as HTMLElement,
   presetList: $<HTMLDivElement>("preset-list"),
   name: $<HTMLInputElement>("tone-name"),
   character: $<HTMLSelectElement>("character"),
@@ -23,6 +26,18 @@ const els = {
   mixOut: $<HTMLOutputElement>("mix-out"),
   level: $<HTMLInputElement>("level"),
   levelOut: $<HTMLOutputElement>("level-out"),
+  cabSim: $<HTMLInputElement>("cab-sim"),
+  eqLow: $<HTMLInputElement>("eq-low"),
+  eqLowOut: $<HTMLOutputElement>("eq-low-out"),
+  eqMid: $<HTMLInputElement>("eq-mid"),
+  eqMidOut: $<HTMLOutputElement>("eq-mid-out"),
+  eqHigh: $<HTMLInputElement>("eq-high"),
+  eqHighOut: $<HTMLOutputElement>("eq-high-out"),
+  cabDepth: $<HTMLInputElement>("cab-depth"),
+  cabDepthOut: $<HTMLOutputElement>("cab-depth-out"),
+  cabPresence: $<HTMLInputElement>("cab-presence"),
+  cabPresenceOut: $<HTMLOutputElement>("cab-presence-out"),
+  freqCanvas: $<HTMLCanvasElement>("freq-canvas"),
   canvas: $<HTMLCanvasElement>("curve-canvas"),
   curveMeta: $<HTMLParagraphElement>("curve-meta"),
   playBtn: $<HTMLButtonElement>("play-btn"),
@@ -32,11 +47,15 @@ const els = {
   downloadBtn: $<HTMLButtonElement>("download-btn"),
 };
 
-const params: ToneParams = { ...DEFAULT_TONE };
+const params: ToneParams = structuredClone(DEFAULT_TONE);
 const preview = new TonePreview();
 let selectedSource: SourceType = "pluck";
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
+const dbLabel = (v: number): string => {
+  const db = Math.round(v * 10);
+  return db === 0 ? "0 dB" : `${db > 0 ? "+" : ""}${db} dB`;
+};
 
 function syncControlsFromParams(): void {
   els.name.value = params.name;
@@ -45,6 +64,13 @@ function syncControlsFromParams(): void {
   els.asymmetry.value = String(Math.round(params.asymmetry * 100));
   els.mix.value = String(Math.round(params.mix * 100));
   els.level.value = String(Math.round(params.level * 100));
+  els.cabSim.checked = params.eq.cabSim;
+  els.eqLow.value = String(Math.round(params.eq.low * 100));
+  els.eqMid.value = String(Math.round(params.eq.mid * 100));
+  els.eqHigh.value = String(Math.round(params.eq.high * 100));
+  els.cabDepth.value = String(Math.round(params.eq.cabDepth * 100));
+  els.cabPresence.value = String(Math.round(params.eq.cabPresence * 100));
+  els.eqSection.classList.toggle("eq-cab-off", !params.eq.cabSim);
 }
 
 function render(): void {
@@ -53,13 +79,32 @@ function render(): void {
     params.asymmetry === 0 ? "center" : `${params.asymmetry > 0 ? "+" : ""}${Math.round(params.asymmetry * 100)}`;
   els.mixOut.textContent = pct(params.mix);
   els.levelOut.textContent = pct(params.level);
+  els.eqLowOut.textContent = dbLabel(params.eq.low);
+  els.eqMidOut.textContent = dbLabel(params.eq.mid);
+  els.eqHighOut.textContent = dbLabel(params.eq.high);
+  els.cabDepthOut.textContent = pct(params.eq.cabDepth);
+  els.cabPresenceOut.textContent = pct(params.eq.cabPresence);
 
-  const { curve, fitError } = buildNamFile(params);
-  drawCurve(els.canvas, curve);
-  preview.setCurve(curve);
+  drawFreqCurve(els.freqCanvas, eqMagnitudeCurve(params.eq));
+  preview.setEq(params.eq);
 
-  const accuracy = Math.max(0, 100 * (1 - fitError / 0.05));
-  els.curveMeta.textContent = `Model accuracy ≈ ${accuracy.toFixed(1)}% · memoryless waveshaper · 48 kHz`;
+  scheduleCompile();
+}
+
+let compileTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleCompile(): void {
+  if (compileTimer) clearTimeout(compileTimer);
+  compileTimer = setTimeout(() => {
+    compileTimer = null;
+    const { curve, fitError } = buildPreview(params);
+    drawCurve(els.canvas, curve);
+    preview.setCurve(curve);
+
+    const accuracy = Math.max(0, 100 * (1 - fitError / 0.08));
+    const stages = params.eq.cabSim ? "FIR EQ + cab → waveshaper" : "FIR EQ → waveshaper";
+    els.curveMeta.textContent = `Model fit ≈ ${accuracy.toFixed(1)}% · ${stages} · 48 kHz`;
+  }, 120);
 }
 
 function buildPresetChips(): void {
@@ -69,7 +114,7 @@ function buildPresetChips(): void {
     chip.className = "preset-list__chip";
     chip.innerHTML = `<span class="preset-list__emoji" aria-hidden="true">${preset.emoji}</span>${preset.label}`;
     chip.addEventListener("click", () => {
-      Object.assign(params, preset.params);
+      Object.assign(params, structuredClone(preset.params));
       syncControlsFromParams();
       render();
       markActiveChip(chip);
@@ -113,6 +158,37 @@ function wireControls(): void {
   });
   els.level.addEventListener("input", () => {
     params.level = Number(els.level.value) / 100;
+    clearActiveChip();
+    render();
+  });
+  els.cabSim.addEventListener("change", () => {
+    params.eq.cabSim = els.cabSim.checked;
+    els.eqSection.classList.toggle("eq-cab-off", !params.eq.cabSim);
+    clearActiveChip();
+    render();
+  });
+  els.eqLow.addEventListener("input", () => {
+    params.eq.low = Number(els.eqLow.value) / 100;
+    clearActiveChip();
+    render();
+  });
+  els.eqMid.addEventListener("input", () => {
+    params.eq.mid = Number(els.eqMid.value) / 100;
+    clearActiveChip();
+    render();
+  });
+  els.eqHigh.addEventListener("input", () => {
+    params.eq.high = Number(els.eqHigh.value) / 100;
+    clearActiveChip();
+    render();
+  });
+  els.cabDepth.addEventListener("input", () => {
+    params.eq.cabDepth = Number(els.cabDepth.value) / 100;
+    clearActiveChip();
+    render();
+  });
+  els.cabPresence.addEventListener("input", () => {
+    params.eq.cabPresence = Number(els.cabPresence.value) / 100;
     clearActiveChip();
     render();
   });
@@ -170,7 +246,7 @@ async function startPlayback(): Promise<void> {
     els.previewHint.textContent =
       selectedSource === "mic"
         ? "Live from your input — mind the feedback!"
-        : "Playing. Toggle bypass to A/B against the dry signal.";
+        : "Playing with EQ + drive. Toggle bypass to A/B.";
   } catch (err) {
     els.previewHint.textContent =
       selectedSource === "mic"
@@ -200,13 +276,21 @@ function init(): void {
   wireDownload();
   syncControlsFromParams();
   render();
+  // First paint: compile immediately (debounced render skips curve until timer fires).
+  const { curve, fitError } = buildPreview(params);
+  drawCurve(els.canvas, curve);
+  preview.setCurve(curve);
+  const accuracy = Math.max(0, 100 * (1 - fitError / 0.08));
+  const stages = params.eq.cabSim ? "FIR EQ + cab → waveshaper" : "FIR EQ → waveshaper";
+  els.curveMeta.textContent = `Model fit ≈ ${accuracy.toFixed(1)}% · ${stages} · 48 kHz`;
 
   let resizeRaf = 0;
   window.addEventListener("resize", () => {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(() => {
-      const { curve } = buildNamFile(params);
+      const { curve } = buildPreview(params);
       drawCurve(els.canvas, curve);
+      drawFreqCurve(els.freqCanvas, eqMagnitudeCurve(params.eq));
     });
   });
 }

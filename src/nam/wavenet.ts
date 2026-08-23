@@ -138,15 +138,29 @@ function receptiveField(cfg: WaveNetLayerArrayConfig): number {
   return 1 + (cfg.kernel_size - 1) * sumDil;
 }
 
+/** Total model receptive field (matches NAM WaveNet). */
+export function totalReceptiveField(config: WaveNetConfig): number {
+  return 1 + config.layers.reduce((sum, lc) => sum + receptiveField(lc) - 1, 0);
+}
+
 /**
- * Run a full WaveNet model on a mono input signal. Returns the valid output
- * region (length = inputLength - (totalReceptiveField - 1)).
+ * Run a full WaveNet model on a mono input signal.
+ * With `padStart` (NAM default), output length equals input length.
  */
 export function runWaveNet(
   config: WaveNetConfig,
   weights: readonly number[],
   input: Float64Array,
+  padStart = true,
 ): Float64Array {
+  let signal = input;
+  if (padStart) {
+    const pad = totalReceptiveField(config) - 1;
+    const padded = new Float64Array(pad + input.length);
+    padded.set(input, pad);
+    signal = padded;
+  }
+
   const reader = new WeightReader(weights);
 
   // Pre-parse every conv in export order so the reader consumes correctly.
@@ -198,8 +212,8 @@ export function runWaveNet(
     );
   }
 
-  let y: Signal = [Float64Array.from(input)];
-  const condition: Signal = [Float64Array.from(input)];
+  let y: Signal = [Float64Array.from(signal)];
+  const condition: Signal = [Float64Array.from(signal)];
   let headInput: Signal | null = null;
 
   for (const arr of arrays) {
@@ -255,9 +269,12 @@ export function runWaveNet(
         headInput = headTerm.map((r) => Float64Array.from(r));
       } else {
         const trimmed = tail(headInput, outLength);
-        headInput = trimmed.map((row, c) => {
+        const headCh = headTerm.length;
+        headInput = Array.from({ length: headCh }, (_, c) => {
           const merged = new Float64Array(outLength);
-          for (let t = 0; t < outLength; t++) merged[t] = row[t] + headTerm[c][t];
+          // PyTorch broadcasts a 1-wide head across all channels when widths differ.
+          const src = trimmed[c] ?? trimmed[0];
+          for (let t = 0; t < outLength; t++) merged[t] = src[t] + headTerm[c][t];
           return merged;
         });
       }

@@ -1,20 +1,22 @@
 /**
- * Live tone preview built entirely on native Web Audio. The heart of it is a
- * `WaveShaperNode` fed the *exact* transfer curve we bake into the .nam file,
- * so what you hear here is what the pedal will do (for this memoryless model).
+ * Live tone preview on native Web Audio.
  *
- * Signal graph:
- *   source -> preGain -> [ shaper -> wetGain ] \
- *                        [ ----------> dryGain ] -> master -> destination
- * Bypass just crossfades wet/dry so A/B is click-free.
+ *   source → EQ/cab biquads → preGain → [shaper → wet] / [dry] → master
+ *
+ * EQ uses the same biquad recipe as the FIR target; the shaper curve matches the
+ * downloaded .nam amplitude map. Full temporal accuracy is in the exported model.
  */
+
+import type { EqParams } from "../nam/params";
+import { eqBiquadChain } from "../nam/eq";
 
 export type SourceType = "pluck" | "file" | "mic";
 
 export class TonePreview {
   private ctx: AudioContext | null = null;
+  private inputBus: GainNode | null = null;
+  private eqFilters: BiquadFilterNode[] = [];
   private shaper: WaveShaperNode | null = null;
-  private preGain: GainNode | null = null;
   private wetGain: GainNode | null = null;
   private dryGain: GainNode | null = null;
 
@@ -27,6 +29,14 @@ export class TonePreview {
 
   private curve = new Float32Array([-1, 0, 1]);
   private bypassed = false;
+  private eq: EqParams = {
+    low: 0,
+    mid: 0,
+    high: 0,
+    cabSim: false,
+    cabDepth: 0.35,
+    cabPresence: 0.55,
+  };
 
   playing = false;
   activeSource: SourceType | null = null;
@@ -36,7 +46,9 @@ export class TonePreview {
       if (this.ctx.state === "suspended") await this.ctx.resume();
       return this.ctx;
     }
+
     const ctx = new AudioContext();
+    const inputBus = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.oversample = "4x";
     shaper.curve = this.curve;
@@ -51,6 +63,20 @@ export class TonePreview {
     dryGain.gain.value = this.bypassed ? 1 : 0;
     master.gain.value = 0.9;
 
+    let tail: AudioNode = inputBus;
+    this.eqFilters = [];
+    for (const spec of eqBiquadChain(this.eq)) {
+      const f = ctx.createBiquadFilter();
+      f.type = spec.type;
+      f.frequency.value = spec.frequency;
+      if (spec.q !== undefined) f.Q.value = spec.q;
+      if (spec.gain !== undefined) f.gain.value = spec.gain;
+      tail.connect(f);
+      tail = f;
+      this.eqFilters.push(f);
+    }
+
+    tail.connect(preGain);
     preGain.connect(shaper);
     shaper.connect(wetGain);
     preGain.connect(dryGain);
@@ -59,15 +85,40 @@ export class TonePreview {
     master.connect(ctx.destination);
 
     this.ctx = ctx;
+    this.inputBus = inputBus;
     this.shaper = shaper;
-    this.preGain = preGain;
     this.wetGain = wetGain;
     this.dryGain = dryGain;
     return ctx;
   }
 
+  setEq(eq: EqParams): void {
+    this.eq = eq;
+    if (this.eqFilters.length > 0 && this.eqFilters.length === eqBiquadChain(eq).length) {
+      const chain = eqBiquadChain(eq);
+      chain.forEach((spec, i) => {
+        const f = this.eqFilters[i];
+        f.type = spec.type;
+        f.frequency.value = spec.frequency;
+        f.Q.value = spec.q ?? 0.707;
+        f.gain.value = spec.gain ?? 0;
+      });
+      return;
+    }
+    // Cab on/off changes filter count — rebuild on next playback.
+    if (this.ctx) {
+      this.stop();
+      this.ctx.close();
+      this.ctx = null;
+      this.inputBus = null;
+      this.eqFilters = [];
+      this.shaper = null;
+      this.wetGain = null;
+      this.dryGain = null;
+    }
+  }
+
   setCurve(curve: Float32Array): void {
-    // WaveShaperNode wants a copy it owns; clamp to the node's [-1, 1] domain.
     const copy = new Float32Array(curve.length);
     for (let i = 0; i < curve.length; i++) {
       const v = curve[i];
@@ -86,10 +137,6 @@ export class TonePreview {
     }
   }
 
-  isBypassed(): boolean {
-    return this.bypassed;
-  }
-
   async loadFile(file: File): Promise<void> {
     const ctx = await this.ensureGraph();
     const data = await file.arrayBuffer();
@@ -104,19 +151,21 @@ export class TonePreview {
     const ctx = await this.ensureGraph();
     this.stopSources();
 
+    const input = this.inputBus as GainNode;
+
     if (source === "mic") {
       this.micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       this.micNode = ctx.createMediaStreamSource(this.micStream);
-      this.micNode.connect(this.preGain as GainNode);
+      this.micNode.connect(input);
     } else {
       const buffer = source === "file" ? this.userBuffer : this.getPluckBuffer(ctx);
       if (!buffer) throw new Error("No audio buffer available");
       const node = ctx.createBufferSource();
       node.buffer = buffer;
       node.loop = true;
-      node.connect(this.preGain as GainNode);
+      node.connect(input);
       node.start();
       this.bufferSource = node;
     }
@@ -157,7 +206,6 @@ export class TonePreview {
   }
 }
 
-/** MIDI-ish note frequencies for a short, chuggy riff (drop-friendly). */
 const RIFF: { freq: number; at: number; dur: number; gain: number }[] = (() => {
   const E2 = 82.41;
   const G2 = 97.999;
@@ -174,7 +222,6 @@ const RIFF: { freq: number; at: number; dur: number; gain: number }[] = (() => {
   }));
 })();
 
-/** Render a looping guitar-ish phrase with Karplus–Strong string synthesis. */
 function renderRiff(ctx: AudioContext): AudioBuffer {
   const sr = ctx.sampleRate;
   const totalDur = RIFF[RIFF.length - 1].at + RIFF[RIFF.length - 1].dur + 0.1;
@@ -187,7 +234,6 @@ function renderRiff(ctx: AudioContext): AudioBuffer {
     karplusStrong(out, start, note.freq, note.dur, note.gain, sr);
   }
 
-  // Normalise to avoid clipping before the shaper.
   let peak = 1e-6;
   for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(out[i]));
   const norm = 0.9 / peak;
