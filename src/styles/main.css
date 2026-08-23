@@ -1,0 +1,327 @@
+:root {
+  --bg: #f5ece1;
+  --card: #fffaf3;
+  --ink: #3b2a1d;
+  --ink-soft: #6f5a47;
+  --brand: #8a5a3c;
+  --brand-strong: #6f452c;
+  --accent: #6b8e5a;
+  --line: rgba(120, 90, 60, 0.16);
+  --shadow: 0 6px 24px rgba(80, 55, 35, 0.1);
+  --radius: 16px;
+
+  /* transfer-curve canvas palette (read by ui/curve.ts) */
+  --curve-grid: rgba(120, 90, 60, 0.14);
+  --curve-axis: rgba(120, 90, 60, 0.4);
+  --curve-dry: rgba(107, 142, 90, 0.55);
+  --curve-line: #a9744f;
+
+  color-scheme: light;
+  accent-color: var(--brand);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #fbf4ea 0%, var(--bg) 60%) fixed;
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tone-app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));
+}
+
+/* Masthead ---------------------------------------------------------------- */
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 4px 12px;
+}
+
+.masthead__logo {
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(80, 55, 35, 0.25));
+}
+
+.masthead__title {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+  color: var(--brand-strong);
+}
+
+.masthead__subtitle {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* Cards ------------------------------------------------------------------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.card__title {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+/* Presets ----------------------------------------------------------------- */
+.preset-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.preset-list__chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.preset-list__chip:active {
+  transform: scale(0.96);
+}
+
+.preset-list__chip.is-active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.preset-list__emoji {
+  font-size: 1rem;
+}
+
+/* Controls ---------------------------------------------------------------- */
+.control {
+  margin-bottom: 16px;
+}
+
+.control:last-child {
+  margin-bottom: 0;
+}
+
+.control__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.control__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.control__hint {
+  margin: 5px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.control__text,
+.control__select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.control__slider {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+}
+
+/* Curve ------------------------------------------------------------------- */
+.curve {
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf9, #fbf3e8);
+  overflow: hidden;
+}
+
+.curve__canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.curve__meta {
+  margin: 10px 2px 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Preview ----------------------------------------------------------------- */
+.preview__sources {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.preview__source {
+  flex: 1 1 auto;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview__source.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.preview__source--file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview__transport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.preview__play {
+  flex: 1 1 140px;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preview__play.is-playing {
+  background: var(--brand-strong);
+}
+
+.preview__bypass {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.preview__hint {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+/* Actions ----------------------------------------------------------------- */
+.actions {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.actions__download {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #9a6543, var(--brand-strong));
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(122, 74, 44, 0.32);
+  transition: transform 0.08s ease;
+}
+
+.actions__download:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.actions__note {
+  margin: 12px 4px 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.actions__note code {
+  background: rgba(120, 90, 60, 0.1);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+/* Footer ------------------------------------------------------------------ */
+.footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.footer a {
+  color: var(--brand);
+}
+
+@media (min-width: 620px) {
+  .masthead__title {
+    font-size: 1.9rem;
+  }
+}

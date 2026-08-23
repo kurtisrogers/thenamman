@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#8a5a3c" />
+    <meta
+      name="description"
+      content="The NAM Man — a capybara-themed generator for NAM (Neural Amp Modeler) tones. Design a tone and download a real .nam model for your NAM-compatible pedal."
+    />
+    <link rel="icon" type="image/svg+xml" href="/thenamman/favicon.svg" />
+    <title>The NAM Man · Capybara Tone Generator</title>
+  </head>
+  <body>
+    <div class="tone-app">
+      <header class="masthead">
+        <div class="masthead__logo" aria-hidden="true">🐹</div>
+        <div>
+          <h1 class="masthead__title">The NAM Man</h1>
+          <p class="masthead__subtitle">Capybara-crafted tones for your NAM pedal</p>
+        </div>
+      </header>
+
+      <main>
+        <section class="card" aria-labelledby="presets-heading">
+          <h2 id="presets-heading" class="card__title">Presets</h2>
+          <div class="preset-list" id="preset-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="controls-heading">
+          <h2 id="controls-heading" class="card__title">Shape your tone</h2>
+
+          <div class="control">
+            <label class="control__label" for="tone-name">Tone name</label>
+            <input class="control__text" id="tone-name" type="text" maxlength="48" placeholder="Capy Crunch" />
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="character">Character</label>
+            <select class="control__select" id="character">
+              <option value="clean">Clean / Boost</option>
+              <option value="overdrive">Overdrive</option>
+              <option value="distortion">Distortion</option>
+              <option value="fuzz">Fuzz</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="drive">
+              Drive <output class="control__value" id="drive-out"></output>
+            </label>
+            <input class="control__slider" id="drive" type="range" min="0" max="100" step="1" />
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="asymmetry">
+              Bias <output class="control__value" id="asymmetry-out"></output>
+            </label>
+            <input class="control__slider" id="asymmetry" type="range" min="-100" max="100" step="1" />
+            <p class="control__hint">Adds even-harmonic warmth (asymmetric clipping)</p>
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="mix">
+              Blend <output class="control__value" id="mix-out"></output>
+            </label>
+            <input class="control__slider" id="mix" type="range" min="0" max="100" step="1" />
+            <p class="control__hint">Dry ↔ shaped signal blend</p>
+          </div>
+
+          <div class="control">
+            <label class="control__label" for="level">
+              Output <output class="control__value" id="level-out"></output>
+            </label>
+            <input class="control__slider" id="level" type="range" min="0" max="100" step="1" />
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="curve-heading">
+          <h2 id="curve-heading" class="card__title">Transfer curve</h2>
+          <div class="curve">
+            <canvas class="curve__canvas" id="curve-canvas"></canvas>
+          </div>
+          <p class="curve__meta" id="curve-meta"></p>
+        </section>
+
+        <section class="card" aria-labelledby="preview-heading">
+          <h2 id="preview-heading" class="card__title">Hear it</h2>
+          <div class="preview">
+            <div class="preview__sources" role="group" aria-label="Preview source">
+              <button class="preview__source is-active" data-source="pluck" type="button">🎸 Riff</button>
+              <button class="preview__source" data-source="mic" type="button">🎤 Mic</button>
+              <label class="preview__source preview__source--file">
+                📁 File
+                <input id="file-input" type="file" accept="audio/*" hidden />
+              </label>
+            </div>
+            <div class="preview__transport">
+              <button class="preview__play" id="play-btn" type="button">▶︎ Play</button>
+              <label class="preview__bypass">
+                <input id="bypass" type="checkbox" />
+                <span>Bypass (hear dry)</span>
+              </label>
+            </div>
+            <p class="preview__hint" id="preview-hint">Tip: plug in and pick “Mic” to play through your tone live.</p>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button class="actions__download" id="download-btn" type="button">⬇︎ Download .nam</button>
+          <p class="actions__note">
+            Generates a standard NAM <strong>WaveNet</strong> model (<code>.nam</code>), compatible with the
+            Neural Amp Modeler ecosystem — plugins, amps and pedals. Drop it in your device's model folder.
+          </p>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <p>
+          Built with 🐹 by The NAM Man. Not affiliated with NAM/TONE3000.
+          Learn about Neural Amp Modeler at
+          <a href="https://www.neuralampmodeler.com" target="_blank" rel="noopener noreferrer">neuralampmodeler.com</a>.
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

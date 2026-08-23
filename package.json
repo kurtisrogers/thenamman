@@ -1,0 +1,26 @@
+{
+  "name": "thenamman",
+  "version": "1.0.0",
+  "description": "The NAM Man — a capybara-themed NAM (Neural Amp Modeler) tone/preset generator that builds real, downloadable .nam models for NAM-compatible pedals.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "nam",
+    "neural-amp-modeler",
+    "guitar",
+    "tone",
+    "preset",
+    "wavenet"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.5"
+  }
+}
