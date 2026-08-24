@@ -135,28 +135,6 @@
           <p class="curve__meta" id="curve-meta"></p>
         </section>
 
-        <section class="card" aria-labelledby="preview-heading">
-          <h2 id="preview-heading" class="card__title">Hear it</h2>
-          <div class="preview">
-            <div class="preview__sources" role="group" aria-label="Preview source">
-              <button class="preview__source is-active" data-source="pluck" type="button">🎸 Riff</button>
-              <button class="preview__source" data-source="mic" type="button">🎤 Mic</button>
-              <label class="preview__source preview__source--file">
-                📁 File
-                <input id="file-input" type="file" accept="audio/*" hidden />
-              </label>
-            </div>
-            <div class="preview__transport">
-              <button class="preview__play" id="play-btn" type="button">▶︎ Play</button>
-              <label class="preview__bypass">
-                <input id="bypass" type="checkbox" />
-                <span>Bypass (hear dry)</span>
-              </label>
-            </div>
-            <p class="preview__hint" id="preview-hint">Tip: plug in and pick “Mic” to play through your tone live.</p>
-          </div>
-        </section>
-
         <div class="actions">
           <button class="actions__download" id="download-btn" type="button">⬇︎ Download .nam</button>
           <p class="actions__note">
@@ -174,6 +152,30 @@
         </p>
       </footer>
     </div>
+
+    <aside class="player-dock" aria-labelledby="preview-heading">
+      <div class="player-dock__inner">
+        <h2 id="preview-heading" class="player-dock__title">Hear it</h2>
+        <div class="preview">
+          <div class="preview__sources" role="group" aria-label="Preview source">
+            <button class="preview__source is-active" data-source="pluck" type="button">🎸 Riff</button>
+            <button class="preview__source" data-source="mic" type="button">🎤 Mic</button>
+            <label class="preview__source preview__source--file">
+              📁 File
+              <input id="file-input" type="file" accept="audio/*" hidden />
+            </label>
+          </div>
+          <div class="preview__transport">
+            <button class="preview__play" id="play-btn" type="button">▶︎ Play</button>
+            <label class="preview__bypass">
+              <input id="bypass" type="checkbox" />
+              <span>Bypass (hear dry)</span>
+            </label>
+          </div>
+          <p class="preview__hint" id="preview-hint">Tip: plug in and pick “Mic” to play through your tone live.</p>
+        </div>
+      </div>
+    </aside>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
