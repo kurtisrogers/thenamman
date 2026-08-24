@@ -10,27 +10,22 @@ generated file is a genuine [Neural Amp Modeler](https://www.neuralampmodeler.co
 
 ## How it works
 
-A guitar overdrive / distortion / fuzz / boost is, to a good approximation, a
-**memoryless waveshaper**: each output sample depends only on the current input
-sample. That is exactly the class of function a one-hidden-layer `tanh` network
-can represent — and a NAM WaveNet with a single `kernel_size = 1` layer *is*
-such a network:
+**Drive (waveshaper):** each output sample depends only on the current input
+sample — a one-hidden-layer `tanh` network inside a `kernel_size = 1` WaveNet layer:
 
 ```
 f(x) = headScale · ( Σ_c h_c · tanh(A_c · x + B_c) + headBias )
 ```
 
-So the app:
+**EQ & cab (temporal):** Low / Mid / High tone shaping plus an optional cab sim
+(low cut + presence) are designed as a linear-phase FIR and packed into a first
+WaveNet layer array (`kernel_size = 128`, `Hardtanh` for linearity). When EQ/cab
+is active, the export is a **two-stage model**: FIR EQ → waveshaper. Neutral EQ
+collapses to the original single-array waveshaper (fast and exact).
 
-1. Turns your controls (**character, drive, bias, blend, output**) into an ideal
-   transfer curve.
-2. Fits a `tanh` basis to that curve with least squares.
-3. Writes the coefficients into the exact NAM WaveNet weight layout and exports
-   a spec-compliant `.nam` file (48 kHz).
-
-Because the model is memoryless, the **live preview uses a native Web Audio
-`WaveShaperNode` fed the identical curve** — what you hear is bit-for-bit what
-the downloaded model does.
+**Preview vs download:** the UI uses native Web Audio biquads + `WaveShaperNode`
+for instant feedback. **Download** runs a numerical fit so the `.nam` bundles
+EQ and drive into one file.
 
 ### It really loads on real NAM engines
 

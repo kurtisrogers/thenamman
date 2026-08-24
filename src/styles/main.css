@@ -41,7 +41,10 @@ body {
 .tone-app {
   max-width: 560px;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));
+  padding:
+    max(16px, env(safe-area-inset-top))
+    16px
+    calc(var(--player-dock-height, 168px) + env(safe-area-inset-bottom));
 }
 
 /* Masthead ---------------------------------------------------------------- */
@@ -229,18 +232,48 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Player dock (sticky preview) -------------------------------------------- */
+.player-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(255, 250, 243, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 24px rgba(80, 55, 35, 0.12);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.player-dock__inner {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+}
+
+.player-dock__title {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
 /* Preview ----------------------------------------------------------------- */
 .preview__sources {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
+  margin-bottom: 10px;
+  flex-wrap: nowrap;
 }
 
 .preview__source {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   text-align: center;
-  padding: 10px;
+  padding: 9px 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
@@ -295,9 +328,10 @@ body {
 }
 
 .preview__hint {
-  margin: 12px 0 0;
-  font-size: 0.8rem;
+  margin: 8px 0 0;
+  font-size: 0.75rem;
   color: var(--ink-soft);
+  line-height: 1.35;
 }
 
 /* Actions ----------------------------------------------------------------- */

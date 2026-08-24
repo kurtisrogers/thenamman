@@ -11,6 +11,45 @@ const eq = (): ToneParams["eq"] => ({ ...DEFAULT_EQ });
 
 export const PRESETS: Preset[] = [
   {
+    label: "KSE Adam D.S. Clean",
+    emoji: "✨",
+    params: {
+      name: "KSE Adam D.S. Clean",
+      character: "clean",
+      drive: 0.22,
+      asymmetry: 0.08,
+      level: 0.84,
+      mix: 1,
+      eq: { ...eq(), low: -0.05, mid: 0.12, high: 0.18, cabSim: true, cabDepth: 0.38, cabPresence: 0.58 },
+    },
+  },
+  {
+    label: "KSE Adam D.S. Rhythm",
+    emoji: "⚔️",
+    params: {
+      name: "KSE Adam D.S. Rhythm",
+      character: "distortion",
+      drive: 0.9,
+      asymmetry: 0.14,
+      level: 0.58,
+      mix: 1,
+      eq: { ...eq(), low: 0.12, mid: -0.38, high: 0.22, cabSim: true, cabDepth: 0.68, cabPresence: 0.72 },
+    },
+  },
+  {
+    label: "KSE Adam D.S. Lead",
+    emoji: "⚡",
+    params: {
+      name: "KSE Adam D.S. Lead",
+      character: "distortion",
+      drive: 0.84,
+      asymmetry: 0.2,
+      level: 0.64,
+      mix: 1,
+      eq: { ...eq(), low: 0.06, mid: 0.28, high: 0.38, cabSim: true, cabDepth: 0.52, cabPresence: 0.78 },
+    },
+  },
+  {
     label: "Nap Time Clean",
     emoji: "😴",
     params: { name: "Nap Time Clean", character: "clean", drive: 0.15, asymmetry: 0.05, level: 0.85, mix: 1, eq: eq() },
